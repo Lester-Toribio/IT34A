@@ -98,23 +98,36 @@ try {
 
     if (!$user) throw new Exception('Failed to create user');
 
-    // 6. Log the user in
+    // 6. Check for existing active session (Single Device Login)
+
+    if (hasActiveUserSession($pdo, $user['user_id'])) {
+        throw new Exception('This account is already logged in on another device.');
+    }
+
+    // 7. Log the user in
 
     $_SESSION['user_id']       = (int)$user['user_id'];
     $_SESSION['user_email']    = $user['user_email'];
     $_SESSION['user_username'] = $user['user_username'];
     $_SESSION['user_role']     = $user['user_role'];
+    
     session_regenerate_id(true);
+
+    // 8. Create database session record
+
+    $_SESSION['session_id'] = startUserSession($pdo);
 
     logActivity($pdo, $_SESSION['user_id'], $_SESSION['user_email'], 'login', 'success_google');
 
-    // 7. Redirect to the dashboard
+    // 9. Redirect to the dashboard
 
     header('Location: ' . BASE_URL . '/app/' . $_SESSION['user_role'] . '/index.php');
     exit;
-
+    
 } catch (Throwable $e) {
     error_log('Google OAuth error: ' . $e->getMessage());
     header('Location: ' . BASE_URL . '/login.php?error=oauth');
     exit;
 }
+
+?>
